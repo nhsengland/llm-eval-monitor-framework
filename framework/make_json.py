@@ -3,10 +3,11 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-FRAMEWORK_PATTERN = re.compile(r"^LLMevalmonitorframework_v(\d+\.\d+\.\d+)\.xlsx$")
+FRAMEWORK_DIR = Path(__file__).resolve().parent
+FRAMEWORK_PATTERN = re.compile(r"LLMevalmonitorframework_v([0-9]+\.[0-9]+\.[0-9]+)\.xlsx")
 
 
-def find_framework(directory="."):
+def find_framework(directory=FRAMEWORK_DIR):
     """Return (path, version) of the single framework spreadsheet in `directory`.
 
     The version is read from the file name, for example
@@ -15,7 +16,7 @@ def find_framework(directory="."):
     """
     matches = []
     for path in Path(directory).iterdir():
-        found = FRAMEWORK_PATTERN.match(path.name)
+        found = FRAMEWORK_PATTERN.fullmatch(path.name)
         if found and path.is_file():
             matches.append((path, found.group(1)))
     if not matches:
@@ -54,13 +55,13 @@ group_map = {
     "Quantifiable Changes": "qc",
 }
 
-terms_output_location = "../data/terms.json"
+terms_output_location = FRAMEWORK_DIR.parent / "data" / "terms.json"
 
 
 def main():
     import pandas as pd
 
-    framework_location, version = find_framework(".")
+    framework_location, version = find_framework()
 
     df = pd.read_excel(
         framework_location,

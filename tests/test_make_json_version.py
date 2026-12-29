@@ -1,7 +1,8 @@
 """Tests for reading the framework version from the spreadsheet file name (issue #10).
 
-Run from the repository root: python -m unittest tests/test_make_json_version.py
+Run from the repository root: python -m unittest discover -s tests -p 'test_make_json_version.py'
 """
+import os
 import sys
 import tempfile
 import unittest
@@ -41,6 +42,29 @@ class FindFrameworkTest(unittest.TestCase):
 
     def test_badly_named_file_is_ignored(self):
         folder = self.make("LLMevalmonitorframework_v0.2.xlsx", "LLMevalmonitorframework_v0.2.2.xlsx.bak")
+        with self.assertRaises(FileNotFoundError):
+            find_framework(folder)
+
+    def test_default_directory_is_independent_of_working_directory(self):
+        expected = Path(__file__).resolve().parent.parent / "framework"
+        folder = self.make("LLMevalmonitorframework_v9.9.9.xlsx")
+        previous = Path.cwd()
+        try:
+            os.chdir(folder)
+            path, version = find_framework()
+        finally:
+            os.chdir(previous)
+        self.assertEqual(path.parent, expected)
+        self.assertRegex(version, r"^[0-9]+\.[0-9]+\.[0-9]+$")
+
+    def test_spreadsheet_named_directory_is_ignored(self):
+        folder = Path(self.make())
+        (folder / "LLMevalmonitorframework_v1.2.3.xlsx").mkdir()
+        with self.assertRaises(FileNotFoundError):
+            find_framework(folder)
+
+    def test_non_ascii_version_digits_are_ignored(self):
+        folder = self.make("LLMevalmonitorframework_v١.٢.٣.xlsx")
         with self.assertRaises(FileNotFoundError):
             find_framework(folder)
 
